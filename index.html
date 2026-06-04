@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生态环境科普游戏互动舱 - 官方正式交付版</title>
+    <style>
+        /* 基础样式复位 */
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+        body, html {
+            width: 100%; height: 100%; overflow: hidden;
+            background-color: #0096ff;
+            font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+        }
+
+        /* 亮蓝色大背景：100% 干净纯净原底图 */
+        .interactive-container {
+            position: relative; width: 100vw; height: 100vh;
+            background-image: url('bg.jpg'); 
+            background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
+        }
+
+        /* ========================================================
+           【总容器包装】锁死你调好的 3.3% 黄金左右对称坐标
+           ======================================================== */
+        .master-display-wrapper {
+            position: absolute;
+            left: 3.3%; bottom: 0; width: 94%; height: 100%;
+            z-index: 10;
+        }
+
+        /* 固定的卡片行：锁死在你调好的 24.6% 完美高度 */
+        .game-matrix-row {
+            position: absolute;
+            left: 0; bottom: 24.6%; width: 100%; height: 21%;
+            z-index: 10;
+        }
+
+        /* 【深色科技框】高透深海蓝半透明玻璃卡片 */
+        .glass-game-card {
+            position: absolute; height: 100%; width: 22%;
+            cursor: pointer; text-decoration: none; border-radius: 14px;
+            display: flex; align-items: center; justify-content: flex-start;
+            padding-left: 1.8vw; 
+            
+            background: linear-gradient(135deg, rgba(3, 17, 43, 0.82) 0%, rgba(5, 29, 66, 0.7) 100%);
+            border: 2px solid rgba(0, 240, 255, 0.45);
+            box-shadow: 
+                0 10px 30px rgba(0, 20, 60, 0.3), 
+                inset 0 1px 3px rgba(255, 255, 255, 0.25),
+                inset 0 0 15px rgba(0, 240, 255, 0.15); 
+            
+            overflow: hidden; 
+            z-index: 8;
+            transition: all 0.38s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        /* 激光扫光斜线 */
+        .glass-game-card::after {
+            content: ''; position: absolute; top: 0; left: -150%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(0, 240, 255, 0.5) 50%, rgba(255,255,255,0) 100%);
+            transform: skewX(-25deg); transition: none;
+        }
+
+        /* 触碰卡片轻微弹起高亮 */
+        .glass-game-card:hover {
+            background: linear-gradient(135deg, rgba(4, 25, 61, 0.9) 0%, rgba(7, 39, 87, 0.8) 100%);
+            border-color: #00f0ff; 
+            box-shadow: 
+                0 15px 35px rgba(0, 240, 255, 0.45), 
+                inset 0 0 25px rgba(0, 240, 255, 0.4);
+            transform: translateY(-5px); 
+        }
+        .glass-game-card:hover::after { left: 150%; transition: all 0.6s ease-out; }
+        .glass-game-card:active { transform: scale(0.97) translateY(-3px); }
+
+        /* 文字盒子排版 */
+        .text-box { width: 55%; display: flex; flex-direction: column; justify-content: center; z-index: 12; pointer-events: none; }
+        
+        /* 极光全息白蓝渐变字体 */
+        .main-title {
+            font-size: 1.55vw; font-weight: 900;
+            background: linear-gradient(to bottom, #ffffff 40%, #cceeff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px; line-height: 1.2; margin-bottom: 7px;
+            filter: drop-shadow(0 2px 3px rgba(0, 10, 30, 0.85));
+            white-space: normal; word-wrap: break-word;
+        }
+        
+        /* 高亮唤醒科技胶囊标签 */
+        .sub-title-badge {
+            display: inline-block; align-self: flex-start;
+            font-size: 0.8vw; padding: 4px 14px; border-radius: 20px;
+            font-weight: bold; letter-spacing: 0.5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        /* 四卡片游戏专属“灵魂色” */
+        .b-watermelon { background: rgba(76, 175, 80, 0.25);  border: 1px solid #81c784; color: #a1ffb2; }
+        .b-snake      { background: rgba(0, 188, 212, 0.25); border: 1px solid #4dd0e1; color: #b2f5ff; }
+        .b-rich       { background: rgba(255, 152, 0, 0.25); border: 1px solid #ffb74d; color: #ffe082; }
+        .b-garbage    { background: rgba(233, 30, 99, 0.25);  border: 1px solid #f06292; color: #ffb7d2; }
+
+        /* 公仔图层 */
+        .mascot-layer {
+            position: absolute; pointer-events: none; z-index: 15; width: auto; transform-origin: bottom center;
+            filter: drop-shadow(0 12px 18px rgba(0, 15, 40, 0.4)); 
+            transition: transform 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.22); 
+        }
+
+        /* 官方落款区（向上微调至 7.0% 高度） */
+        .official-footer {
+            position: absolute; left: 0; bottom: 7.0%; width: 100%; text-align: center; z-index: 20; pointer-events: none; line-height: 1.7;
+        }
+        .footer-main-org {
+            color: #ffffff; font-size: 1.15vw; font-weight: 900; letter-spacing: 1px;
+            text-shadow: 0 2px 6px rgba(0, 20, 60, 0.95), 0 4px 15px rgba(0, 20, 60, 0.7); 
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div class="interactive-container">
+
+        <div class="master-display-wrapper">
+            
+            <div class="game-matrix-row">
+                <a id="card1" class="glass-game-card" style="left: 1%;" href=" https://utitofonisaac19-alt.github.io/chupingqieshuiguo/">
+                    <div class="text-box"><div class="main-title">切西瓜</div><div class="sub-title-badge b-watermelon">生态小卫士</div></div>
+                </a>
+                <a id="card2" class="glass-game-card" style="left: 26%;" href="https://utitofonisaac19-alt.github.io/Snake/">
+                    <div class="text-box"><div class="main-title">贪吃蛇</div><div class="sub-title-badge b-snake">科普知识闯关</div></div>
+                </a>
+                <a id="card3" class="glass-game-card" style="left: 51%;" href="https://utitofonisaac19-alt.github.io/dafuwengkk/">
+                    <div class="text-box"><div class="main-title" style="font-size: 1.35vw; line-height: 1.2;">生态环境<br>大富翁</div><div class="sub-title-badge b-rich">财富挑战</div></div>
+                </a>
+                <a id="card4" class="glass-game-card" style="left: 76%;" href=" https://utitofonisaac19-alt.github.io/zhu/">
+                    <div class="text-box"><div class="main-title">垃圾分类</div><div class="sub-title-badge b-garbage">猪猪大作战</div></div>
+                </a>
+            </div>
+
+            <img class="mascot-layer m1" src="mascot_monster.png" style="left: 6.9%; bottom: 21.7%; height: 17.6vw;" alt="1">
+            
+            <img class="mascot-layer m2" src="mascot_grass.png" style="left: 35.7%; bottom: 18.5%; height: 18.8vw;" alt="2">
+            
+            <img class="mascot-layer m3" src="mascot_rich.png" style="left: 58.9%; bottom: 21.6%; height: 19.1vw;" alt="3">
+            
+            <img class="mascot-layer m4" src="mascot_pig.png" style="left: 84.1%; bottom: 22.1%; height: 16.7vw;" alt="4">
+
+        </div>
+
+        <div class="official-footer">
+            <div class="footer-main-org">出品：中国-东盟生态环境智慧监测科普基地</div>
+        </div>
+
+    </div>
+
+    <script>
+        for(let i=1; i<=4; i++){
+            const card = document.getElementById('card' + i);
+            const mascot = document.querySelector('.m' + i);
+            card.addEventListener('mouseenter', () => { mascot.style.transform = 'scale(1.04) translateY(-5px)'; });
+            card.addEventListener('mouseleave', () => { mascot.style.transform = 'scale(1) translateY(0)'; });
+        }
+    </script>
+</body>
+</html>
